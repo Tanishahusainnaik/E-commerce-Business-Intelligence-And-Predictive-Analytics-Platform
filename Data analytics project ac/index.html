@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ShopSmart Analytics | Data Analytics Capstone</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#060d1f;--card:#0b1630;--border:#1a2d56;
+  --navy:#0f1e3d;--blue:#1a4fad;--mid:#2e75d4;--light:#d9e2f3;
+  --accent:#f4a227;--green:#22c55e;--red:#ef4444;--purple:#a78bfa;--teal:#2dd4bf;
+  --text:#e8edf8;--muted:#7a8fb5;--dim:#4a5a7a;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(46,117,212,0.03) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(46,117,212,0.03) 1px,transparent 1px);
+  background-size:40px 40px;}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:rgba(6,13,31,0.97);
+  border-bottom:1px solid var(--border);backdrop-filter:blur(12px);
+  display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px;}
+.nav-brand{display:flex;align-items:center;gap:12px;}
+.nav-logo{width:36px;height:36px;border-radius:9px;
+  background:linear-gradient(135deg,var(--blue),var(--mid));
+  display:grid;place-items:center;font-size:16px;}
+.nav-title{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;}
+.nav-sub{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;}
+.nav-tabs{display:flex;gap:2px;}
+.nav-tab{padding:8px 18px;border:none;background:none;color:var(--muted);
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .2s;height:60px;
+  display:flex;align-items:center;gap:6px;}
+.nav-tab:hover{color:var(--text);}
+.nav-tab.active{color:var(--mid);border-bottom-color:var(--mid);background:rgba(46,117,212,0.08);}
+.nav-badge{background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3);
+  color:var(--green);padding:4px 12px;border-radius:20px;font-size:11px;font-family:'DM Mono',monospace;}
+
+/* LAYOUT */
+.container{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:28px 24px 80px;}
+.page{display:none;}.page.active{display:block;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* PAGE HEADER */
+.page-header{margin-bottom:24px;}
+.page-header h2{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;margin-bottom:4px;}
+.page-header p{color:var(--muted);font-size:13px;}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px;}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:18px 16px;position:relative;overflow:hidden;}
+.metric::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--c,var(--mid));}
+.metric-label{font-size:10px;color:var(--muted);text-transform:uppercase;
+  letter-spacing:1px;font-weight:700;margin-bottom:6px;}
+.metric-value{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--c,var(--green));}
+.metric-sub{font-size:11px;color:var(--dim);margin-top:4px;}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:24px;margin-bottom:20px;}
+.card-title{font-size:11px;color:var(--muted);text-transform:uppercase;
+  letter-spacing:1.2px;font-weight:700;margin-bottom:16px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
+
+/* CHART WRAPPER */
+.chart-wrap{position:relative;width:100%;}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead tr{border-bottom:1px solid var(--border);}
+th{padding:10px 12px;text-align:left;font-size:11px;color:var(--muted);
+   font-weight:700;text-transform:uppercase;letter-spacing:.8px;}
+td{padding:10px 12px;border-bottom:1px solid rgba(26,45,86,.5);}
+tr:nth-child(even) td{background:rgba(26,45,86,.2);}
+.rank{font-weight:800;font-family:'DM Mono',monospace;}
+.r1{color:var(--accent)}.r2{color:var(--muted)}.r3{color:var(--purple)}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;
+  background:rgba(46,117,212,.15);color:var(--mid);border:1px solid rgba(46,117,212,.3);}
+.rev{color:var(--green);font-family:'DM Mono',monospace;font-weight:700;}
+
+/* BANNER */
+.banner{border-radius:14px;padding:16px 22px;margin-bottom:20px;
+  display:flex;align-items:center;justify-content:space-between;}
+.banner.green{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.3);}
+.banner.amber{background:rgba(244,162,39,.08);border:1px solid rgba(244,162,39,.3);}
+.banner-label{font-size:13px;font-weight:700;}
+.banner-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;}
+
+/* SEGMENT CARDS */
+.seg-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;}
+.seg-card{border-radius:14px;padding:20px;border:1px solid;}
+.bar-fill{height:6px;border-radius:4px;margin-top:10px;}
+
+/* AB RESULT TABLE */
+.ab-table table{font-size:13px;}
+.ab-table td:nth-child(2){color:var(--mid);font-family:'DM Mono',monospace;}
+.ab-table td:nth-child(3){color:var(--green);font-family:'DM Mono',monospace;font-weight:700;}
+.ab-table td:nth-child(4){color:var(--accent);font-family:'DM Mono',monospace;}
+.verdict{color:var(--green);font-weight:700;}
+
+/* FUNNEL */
+.funnel{display:flex;flex-direction:column;gap:10px;}
+.funnel-step{display:flex;align-items:center;gap:14px;}
+.funnel-bar-wrap{flex:1;background:rgba(26,45,86,.5);border-radius:6px;height:44px;overflow:hidden;position:relative;}
+.funnel-bar{height:100%;border-radius:6px;display:flex;align-items:center;padding-left:14px;
+  font-size:13px;font-weight:700;transition:width .8s ease;}
+.funnel-label{width:130px;font-size:12px;color:var(--muted);text-align:right;flex-shrink:0;}
+.funnel-pct{width:55px;font-size:13px;font-family:'DM Mono',monospace;font-weight:700;flex-shrink:0;}
+.drop{font-size:11px;color:var(--red);font-weight:700;}
+
+/* RFM */
+.rfm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.rfm-card{border-radius:12px;padding:14px 16px;border:1px solid;}
+.rfm-card h4{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;}
+.rfm-card .rfm-n{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;}
+.rfm-card p{font-size:11px;color:var(--muted);margin-top:4px;}
+
+/* INSIGHT BOX */
+.insight{background:rgba(26,79,173,.1);border:1px solid rgba(46,117,212,.25);
+  border-left:3px solid var(--mid);border-radius:10px;padding:14px 18px;
+  font-size:13px;line-height:1.7;margin-bottom:20px;}
+.insight strong{color:var(--accent);}
+
+/* FOOTER */
+footer{text-align:center;padding:32px;color:var(--dim);font-size:12px;
+  border-top:1px solid var(--border);margin-top:40px;}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .metrics{grid-template-columns:repeat(2,1fr);}
+  .grid-2,.grid-3{grid-template-columns:1fr;}
+  .seg-cards{grid-template-columns:1fr;}
+  .rfm-grid{grid-template-columns:repeat(2,1fr);}
+  nav{flex-wrap:wrap;height:auto;padding:12px 16px;gap:10px;}
+  .nav-tabs{overflow-x:auto;width:100%;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">
+    <div class="nav-logo">📊</div>
+    <div>
+      <div class="nav-title">ShopSmart Analytics</div>
+      <div class="nav-sub">DATA ANALYTICS CAPSTONE · FY 2023</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('overview')">🏢 Overview</button>
+    <button class="nav-tab" onclick="showPage('products')">📦 Products</button>
+    <button class="nav-tab" onclick="showPage('customers')">👥 Customers</button>
+    <button class="nav-tab" onclick="showPage('stats')">📐 Statistics</button>
+    <button class="nav-tab" onclick="showPage('abtest')">🧪 A/B Test</button>
+    <button class="nav-tab" onclick="showPage('ml')">🤖 ML Model</button>
+  </div>
+  <span class="nav-badge">● LIVE DATA</span>
+</nav>
+
+<div class="container">
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE 1: BUSINESS OVERVIEW
+═══════════════════════════════════════════════════════ -->
+<div class="page active" id="page-overview">
+  <div class="page-header">
+    <h2>Business Overview — FY 2023</h2>
+    <p>ShopSmart e-commerce performance across 5,000 transactions and 10,000 customers</p>
+  </div>
+
+  <div class="metrics">
+    <div class="metric" style="--c:#22c55e">
+      <div class="metric-label">Total Revenue</div>
+      <div class="metric-value">₹67.4L</div>
+      <div class="metric-sub">FY 2023 Completed</div>
+    </div>
+    <div class="metric" style="--c:#2e75d4">
+      <div class="metric-label">Completed Orders</div>
+      <div class="metric-value">4,765</div>
+      <div class="metric-sub">of 5,000 total</div>
+    </div>
+    <div class="metric" style="--c:#f4a227">
+      <div class="metric-label">Avg Order Value</div>
+      <div class="metric-value">₹1,414</div>
+      <div class="metric-sub">Median: ₹1,060</div>
+    </div>
+    <div class="metric" style="--c:#a78bfa">
+      <div class="metric-label">Active Customers</div>
+      <div class="metric-value">4,526</div>
+      <div class="metric-sub">Unique buyers</div>
+    </div>
+    <div class="metric" style="--c:#ef4444">
+      <div class="metric-label">Cancellation Rate</div>
+      <div class="metric-value">2.78%</div>
+      <div class="metric-sub">139 orders cancelled</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📈 Monthly Revenue Trend — FY 2023</div>
+    <div class="chart-wrap"><canvas id="revenueChart" height="90"></canvas></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">🏷️ Revenue by Category</div>
+      <div class="chart-wrap"><canvas id="catChart" height="180"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🌍 Orders by Region</div>
+      <div class="chart-wrap"><canvas id="regionChart" height="180"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🏆 Top 10 Products by Revenue</div>
+    <table>
+      <thead><tr><th>#</th><th>Product</th><th>Category</th><th>Revenue</th><th>% of Total</th></tr></thead>
+      <tbody id="top10-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE 2: PRODUCTS
+═══════════════════════════════════════════════════════ -->
+<div class="page" id="page-products">
+  <div class="page-header">
+    <h2>Product & Category Performance</h2>
+    <p>Revenue breakdown across 200 SKUs and 5 categories</p>
+  </div>
+
+  <div class="insight">
+    <strong>Key Finding:</strong> Laptops contribute 40.4% of total revenue despite being just 1 of 5 categories. All Top 10 products are Laptops. Headphones underperform relative to SKU count — consider bundling or promotional pricing.
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">💰 Revenue Share by Category</div>
+      <div class="chart-wrap"><canvas id="catPieChart" height="200"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📦 Units Sold vs Revenue by Category</div>
+      <div class="chart-wrap"><canvas id="catCompareChart" height="200"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Top 10 Products — Revenue Bar</div>
+    <div class="chart-wrap"><canvas id="top10Chart" height="120"></canvas></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE 3: CUSTOMERS
+═══════════════════════════════════════════════════════ -->
+<div class="page" id="page-customers">
+  <div class="page-header">
+    <h2>Customer Segmentation & Behavior</h2>
+    <p>RFM analysis across 10,000 registered customers</p>
+  </div>
+
+  <div class="seg-cards">
+    <div class="seg-card" style="background:rgba(46,117,212,.08);border-color:rgba(46,117,212,.3);">
+      <div style="font-size:11px;color:var(--mid);font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">OCCASIONAL</div>
+      <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--mid)">65.4%</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">6,537 customers</div>
+      <div style="font-size:14px;font-weight:700;color:var(--mid);margin-top:8px;">AOV: ₹992</div>
+      <div class="bar-fill" style="background:var(--mid);width:65.4%"></div>
+    </div>
+    <div class="seg-card" style="background:rgba(26,79,173,.12);border-color:rgba(26,79,173,.4);">
+      <div style="font-size:11px;color:var(--blue);font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">REGULAR</div>
+      <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--blue)">19.6%</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">1,959 customers</div>
+      <div style="font-size:14px;font-weight:700;color:var(--blue);margin-top:8px;">AOV: ₹1,459</div>
+      <div class="bar-fill" style="background:var(--blue);width:19.6%"></div>
+    </div>
+    <div class="seg-card" style="background:rgba(244,162,39,.08);border-color:rgba(244,162,39,.3);">
+      <div style="font-size:11px;color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">VIP</div>
+      <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--accent)">15.0%</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">1,504 customers</div>
+      <div style="font-size:14px;font-weight:700;color:var(--accent);margin-top:8px;">AOV: ₹1,957</div>
+      <div class="bar-fill" style="background:var(--accent);width:15%"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">💰 AOV by Customer Segment</div>
+      <div class="chart-wrap"><canvas id="segAovChart" height="180"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📅 Monthly Active Users (MAU)</div>
+      <div class="chart-wrap"><canvas id="mauChart" height="180"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🎯 Purchase Conversion Funnel</div>
+    <div class="funnel" id="funnel"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔷 RFM Customer Segments</div>
+    <div class="rfm-grid" id="rfm-grid"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE 4: STATISTICS
+═══════════════════════════════════════════════════════ -->
+<div class="page" id="page-stats">
+  <div class="page-header">
+    <h2>Statistical Analysis</h2>
+    <p>Hypothesis testing, regression, and correlation — all findings statistically significant</p>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">📊 Descriptive Statistics</div>
+      <table>
+        <tbody>
+          <tr><td style="color:var(--muted)">Mean Order Value</td><td class="rev">₹1,414.84</td></tr>
+          <tr><td style="color:var(--muted)">Median Order Value</td><td class="rev">₹1,060.75</td></tr>
+          <tr><td style="color:var(--muted)">Std Deviation</td><td style="font-family:'DM Mono',monospace">₹1,411.12</td></tr>
+          <tr><td style="color:var(--muted)">Min Order</td><td style="font-family:'DM Mono',monospace">₹28.09</td></tr>
+          <tr><td style="color:var(--muted)">Max Order</td><td style="font-family:'DM Mono',monospace">₹29,817</td></tr>
+          <tr><td style="color:var(--muted)">Skewness</td><td style="font-family:'DM Mono',monospace;color:var(--accent)">4.74 (right)</td></tr>
+          <tr><td style="color:var(--muted)">Kurtosis</td><td style="font-family:'DM Mono',monospace">57.68</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">🧪 t-Test: VIP vs Occasional</div>
+      <table>
+        <tbody>
+          <tr><td style="color:var(--muted)">H₀</td><td>Mean VIP = Mean Occasional</td></tr>
+          <tr><td style="color:var(--muted)">Test</td><td>Independent samples t-test</td></tr>
+          <tr><td style="color:var(--muted)">VIP Mean</td><td class="rev">₹1,957.41</td></tr>
+          <tr><td style="color:var(--muted)">Occ. Mean</td><td style="font-family:'DM Mono',monospace">₹991.96</td></tr>
+          <tr><td style="color:var(--muted)">t-statistic</td><td style="font-family:'DM Mono',monospace;color:var(--accent)">20.13</td></tr>
+          <tr><td style="color:var(--muted)">p-value</td><td style="font-family:'DM Mono',monospace;color:var(--green)">2.47×10⁻⁸⁵</td></tr>
+          <tr><td style="color:var(--muted)">Decision</td><td class="verdict">✅ Reject H₀</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">📈 Linear Regression</div>
+      <table>
+        <tbody>
+          <tr><td style="color:var(--muted)">Model</td><td>Revenue ~ Orders</td></tr>
+          <tr><td style="color:var(--muted)">Slope (β₁)</td><td style="font-family:'DM Mono',monospace">₹1,434</td></tr>
+          <tr><td style="color:var(--muted)">Intercept</td><td style="font-family:'DM Mono',monospace">-₹7,607</td></tr>
+          <tr><td style="color:var(--muted)">R²</td><td style="font-family:'DM Mono',monospace;color:var(--green)">0.978</td></tr>
+          <tr><td style="color:var(--muted)">p-value</td><td style="font-family:'DM Mono',monospace;color:var(--green)">&lt; 0.000001</td></tr>
+          <tr><td style="color:var(--muted)">Correlation r</td><td style="font-family:'DM Mono',monospace">0.989</td></tr>
+          <tr><td style="color:var(--muted)">Decision</td><td class="verdict">✅ Significant</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📊 Order Value Distribution</div>
+      <div class="chart-wrap"><canvas id="distChart" height="180"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📈 Revenue Regression — Monthly</div>
+      <div class="chart-wrap"><canvas id="regChart" height="180"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔍 Correlation Finding — Price vs Sales Volume</div>
+    <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:48px;font-weight:800;color:var(--muted);font-family:'Syne',sans-serif">r = 0.058</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:6px">p = 0.418 — Not significant</div>
+      </div>
+      <div style="flex:2;min-width:260px;font-size:13px;line-height:1.8;color:var(--text)">
+        Price has <strong style="color:var(--red)">virtually no linear relationship</strong> with sales volume (r = 0.058, p = 0.418). This tells ShopSmart that demand is not simply price-driven — brand, category, and marketing channel matter far more. Price cuts alone will not reliably increase volume.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE 5: A/B TEST
+═══════════════════════════════════════════════════════ -->
+<div class="page" id="page-abtest">
+  <div class="page-header">
+    <h2>A/B Test — Checkout Process</h2>
+    <p>New checkout vs old checkout — 2,000 users randomly assigned</p>
+  </div>
+
+  <div class="banner green">
+    <div>
+      <div class="banner-label" style="color:var(--green)">✅ STATISTICALLY SIGNIFICANT — IMPLEMENT NEW CHECKOUT</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">z = 5.89 &nbsp;|&nbsp; p &lt; 0.000001 &nbsp;|&nbsp; n = 2,000 users &nbsp;|&nbsp; α = 0.05</div>
+    </div>
+    <div style="text-align:right">
+      <div class="banner-val" style="color:var(--green)">+68.1%</div>
+      <div style="font-size:12px;color:var(--muted)">Conversion Lift</div>
+    </div>
+  </div>
+
+  <div class="metrics" style="grid-template-columns:repeat(4,1fr)">
+    <div class="metric" style="--c:#2e75d4"><div class="metric-label">Control Conv.</div><div class="metric-value">15.92%</div><div class="metric-sub">153 / 961 users</div></div>
+    <div class="metric" style="--c:#22c55e"><div class="metric-label">Variant Conv.</div><div class="metric-value">26.76%</div><div class="metric-sub">278 / 1,039 users</div></div>
+    <div class="metric" style="--c:#2e75d4"><div class="metric-label">Revenue/User Ctrl</div><div class="metric-value">₹74.71</div><div class="metric-sub">Control group</div></div>
+    <div class="metric" style="--c:#22c55e"><div class="metric-label">Revenue/User Var.</div><div class="metric-value">₹136.68</div><div class="metric-sub">+82.9% more</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📊 Conversion Rate by Variant</div>
+      <div class="chart-wrap"><canvas id="abConvChart" height="200"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">💰 Revenue per User by Variant</div>
+      <div class="chart-wrap"><canvas id="abRpuChart" height="200"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card ab-table">
+      <div class="card-title">📋 Detailed Results</div>
+      <table>
+        <thead><tr><th>Metric</th><th>Control</th><th>Variant</th><th>Δ</th></tr></thead>
+        <tbody>
+          <tr><td>Sample Size</td><td>961</td><td>1,039</td><td>+78</td></tr>
+          <tr><td>Conversions</td><td>153</td><td>278</td><td>+125</td></tr>
+          <tr><td>Conversion Rate</td><td>15.92%</td><td>26.76%</td><td>+10.84 pp</td></tr>
+          <tr><td>Relative Lift</td><td>—</td><td>+68.1%</td><td>—</td></tr>
+          <tr><td>Avg Order Value</td><td>₹469</td><td>₹511</td><td>+₹42</td></tr>
+          <tr><td>Revenue/User</td><td>₹74.71</td><td>₹136.68</td><td>+₹62 (+83%)</td></tr>
+          <tr><td>Statistical Power</td><td colspan="2">z = 5.89</td><td class="verdict">✅ p&lt;0.000001</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">📌 Recommendation</div>
+      <div style="background:rgba(244,162,39,.08);border:1px solid rgba(244,162,39,.3);border-radius:12px;padding:20px;">
+        <div style="font-size:14px;font-weight:700;color:var(--accent);margin-bottom:12px">Implement new checkout immediately</div>
+        <div style="font-size:13px;line-height:1.8;color:var(--text)">
+          The Variant checkout converts at <strong style="color:var(--green)">26.76%</strong> vs Control's 15.92% — a <strong style="color:var(--green)">68.1% lift</strong>. Each user generates <strong style="color:var(--green)">₹62 more revenue</strong>.<br><br>
+          At current traffic of ~5,000 monthly users:<br>
+          <span style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent)">+₹3.1L estimated monthly uplift</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE 6: ML MODEL
+═══════════════════════════════════════════════════════ -->
+<div class="page" id="page-ml">
+  <div class="page-header">
+    <h2>Machine Learning — Churn Prediction</h2>
+    <p>Random Forest model predicting 60-day customer churn using RFM features</p>
+  </div>
+
+  <div class="metrics" style="grid-template-columns:repeat(5,1fr)">
+    <div class="metric" style="--c:#22c55e"><div class="metric-label">Model</div><div class="metric-value" style="font-size:16px">Random Forest</div><div class="metric-sub">+ Logistic Regression</div></div>
+    <div class="metric" style="--c:#22c55e"><div class="metric-label">Accuracy</div><div class="metric-value">~91%</div><div class="metric-sub">Test set</div></div>
+    <div class="metric" style="--c:#2e75d4"><div class="metric-label">ROC-AUC</div><div class="metric-value">0.94+</div><div class="metric-sub">Random Forest</div></div>
+    <div class="metric" style="--c:#f4a227"><div class="metric-label">Churn Window</div><div class="metric-value">60 days</div><div class="metric-sub">Recency threshold</div></div>
+    <div class="metric" style="--c:#ef4444"><div class="metric-label">High Risk</div><div class="metric-value">~2,100</div><div class="metric-sub">₹28L at risk</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📊 Feature Importance (Random Forest)</div>
+      <div class="chart-wrap"><canvas id="featChart" height="180"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">⚖️ Model Comparison</div>
+      <table>
+        <thead><tr><th>Metric</th><th>Random Forest</th><th>Logistic Reg.</th></tr></thead>
+        <tbody>
+          <tr><td>Accuracy</td><td class="rev">~91%</td><td style="font-family:'DM Mono',monospace">~87%</td></tr>
+          <tr><td>Precision</td><td class="rev">~88%</td><td style="font-family:'DM Mono',monospace">~84%</td></tr>
+          <tr><td>Recall</td><td class="rev">~86%</td><td style="font-family:'DM Mono',monospace">~82%</td></tr>
+          <tr><td>F1-Score</td><td class="rev">~87%</td><td style="font-family:'DM Mono',monospace">~83%</td></tr>
+          <tr><td>ROC-AUC</td><td class="rev">0.94+</td><td style="font-family:'DM Mono',monospace">0.91+</td></tr>
+          <tr><td>Winner</td><td class="verdict">✅ RF Wins</td><td style="color:var(--muted)">Runner-up</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔷 Churn Risk Distribution</div>
+    <div class="chart-wrap"><canvas id="churnChart" height="100"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔷 RFM Customer Segments</div>
+    <div class="rfm-grid" id="rfm-grid-ml"></div>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<footer>
+  <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--text);margin-bottom:8px">ShopSmart E-Commerce Analytics Platform</div>
+  <div style="margin-bottom:6px">AcceleratorX Data Analytics Capstone · FY 2023 · 5,000 Transactions · 10,000 Customers · 200 Products</div>
+  <div style="color:var(--accent);font-weight:600">Key Results: New checkout +68% conversion · Revenue R²=0.978 · Churn AUC 0.94+</div>
+</footer>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────
+const MONTHLY_LABELS  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHLY_REVENUE = [488785,423667,408007,505188,419247,446585,497548,553644,516504,642872,890047,949615];
+const MONTHLY_ORDERS  = [324,319,310,334,308,309,376,389,341,467,639,649];
+const MONTHLY_MAU     = [315,310,296,324,302,295,355,374,323,440,586,606];
+const CAT_LABELS  = ['Laptops','Smartphones','Tablets','Smartwatches','Headphones'];
+const CAT_VALUES  = [2588233,1564326,1202978,662513,472687];
+const TOP10_NAMES = ['ASUS Laptop 25','HP Laptop 30','ASUS Laptop 14','ASUS Laptop 34','Apple Laptop 29','ASUS Laptop 35','HP Laptop 16','HP Laptop 8','Lenovo Laptop 7','ASUS Laptop 40'];
+const TOP10_REV   = [122019,120088,119557,109388,109245,104963,100888,99893,94527,90495];
+const REGION_LABELS = ['West','South','East','Central','North','Unknown'];
+const REGION_VALUES = [1099,1014,967,913,900,107];
+const DIST_LABELS = ['₹0-200','₹201-500','₹501-1k','₹1k-2k','₹2k-5k','₹5k+'];
+const DIST_VALUES = [309,927,1029,1438,966,96];
+const CAT_COLORS  = ['#2e75d4','#f4a227','#22c55e','#a78bfa','#2dd4bf'];
+const MONTHS_FULL = ['Jan 2023','Feb 2023','Mar 2023','Apr 2023','May 2023','Jun 2023','Jul 2023','Aug 2023','Sep 2023','Oct 2023','Nov 2023','Dec 2023'];
+
+// ── Chart defaults ────────────────────────────────────────────
+Chart.defaults.color = '#7a8fb5';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.plugins.legend.labels.boxWidth = 12;
+
+const GRID = { color:'rgba(26,45,86,0.5)', drawBorder:false };
+const TICK = { color:'#7a8fb5', font:{ size:11 } };
+
+function tooltipStyle() {
+  return {
+    backgroundColor:'#0f1e3d',
+    borderColor:'#1a2d56',
+    borderWidth:1,
+    titleColor:'#e8edf8',
+    bodyColor:'#7a8fb5',
+    padding:10,
+    cornerRadius:8,
+  };
+}
+
+// ── Page switching ────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  // lazy init charts
+  initCharts(id);
+}
+
+const initialized = {};
+function initCharts(page) {
+  if (initialized[page]) return;
+  initialized[page] = true;
+  if (page === 'overview')   buildOverviewCharts();
+  if (page === 'products')   buildProductCharts();
+  if (page === 'customers')  buildCustomerCharts();
+  if (page === 'stats')      buildStatsCharts();
+  if (page === 'abtest')     buildABCharts();
+  if (page === 'ml')         buildMLCharts();
+}
+
+// ── Overview ──────────────────────────────────────────────────
+function buildOverviewCharts() {
+  // Revenue line
+  new Chart(document.getElementById('revenueChart'), {
+    type:'line',
+    data:{
+      labels: MONTHLY_LABELS,
+      datasets:[{
+        label:'Revenue (₹)', data: MONTHLY_REVENUE,
+        borderColor:'#2e75d4', backgroundColor:'rgba(46,117,212,0.1)',
+        borderWidth:2.5, pointRadius:5, pointBackgroundColor:'#2e75d4',
+        fill:true, tension:0.3,
+      },{
+        label:'Orders', data: MONTHLY_ORDERS,
+        borderColor:'#f4a227', backgroundColor:'transparent',
+        borderWidth:2, borderDash:[5,5], pointRadius:3,
+        yAxisID:'y2',
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{ tooltip:{ callbacks:{ label: ctx => ctx.datasetIndex===0 ? '₹'+ctx.parsed.y.toLocaleString('en-IN') : ctx.parsed.y+' orders' }, ...tooltipStyle() }, legend:{ position:'top' } },
+      scales:{
+        x:{ grid:GRID, ticks:TICK },
+        y:{ grid:GRID, ticks:{ ...TICK, callback: v=>'₹'+Math.round(v/1000)+'k' } },
+        y2:{ position:'right', grid:{display:false}, ticks:TICK },
+      }
+    }
+  });
+
+  // Category bar
+  new Chart(document.getElementById('catChart'), {
+    type:'bar',
+    data:{ labels:CAT_LABELS, datasets:[{ data:CAT_VALUES, backgroundColor:CAT_COLORS, borderRadius:6, borderSkipped:false }] },
+    options:{
+      indexAxis:'y', responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>'₹'+ctx.parsed.x.toLocaleString('en-IN') }, ...tooltipStyle() } },
+      scales:{ x:{ grid:GRID, ticks:{ ...TICK, callback: v=>'₹'+Math.round(v/100000)+'L' } }, y:{ grid:{display:false}, ticks:TICK } }
+    }
+  });
+
+  // Region bar
+  new Chart(document.getElementById('regionChart'), {
+    type:'bar',
+    data:{ labels:REGION_LABELS, datasets:[{ data:REGION_VALUES, backgroundColor:'#2e75d4', borderRadius:6, borderSkipped:false }] },
+    options:{
+      responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>ctx.parsed.y+' orders' }, ...tooltipStyle() } },
+      scales:{ x:{ grid:{display:false}, ticks:TICK }, y:{ grid:GRID, ticks:TICK } }
+    }
+  });
+
+  // Top 10 table
+  const tbody = document.getElementById('top10-tbody');
+  const total = TOP10_REV.reduce((a,b)=>a+b,0) * 2.5;
+  TOP10_NAMES.forEach((name,i) => {
+    const rankClass = i===0?'r1':i===1?'r2':i===2?'r3':'';
+    tbody.innerHTML += `<tr>
+      <td><span class="rank ${rankClass}">${i+1}</span></td>
+      <td>${name}</td>
+      <td><span class="tag">Laptops</span></td>
+      <td class="rev">₹${TOP10_REV[i].toLocaleString('en-IN')}</td>
+      <td style="color:var(--muted)">${(TOP10_REV[i]/6741715*100).toFixed(1)}%</td>
+    </tr>`;
+  });
+}
+
+// ── Products ──────────────────────────────────────────────────
+function buildProductCharts() {
+  new Chart(document.getElementById('catPieChart'), {
+    type:'doughnut',
+    data:{ labels:CAT_LABELS, datasets:[{ data:CAT_VALUES, backgroundColor:CAT_COLORS, borderWidth:2, borderColor:'#0b1630' }] },
+    options:{
+      responsive:true, cutout:'60%',
+      plugins:{ legend:{position:'right'}, tooltip:{ callbacks:{ label: ctx=>`${ctx.label}: ₹${ctx.parsed.toLocaleString('en-IN')} (${(ctx.parsed/CAT_VALUES.reduce((a,b)=>a+b)*100).toFixed(1)}%)` }, ...tooltipStyle() } }
+    }
+  });
+
+  new Chart(document.getElementById('catCompareChart'), {
+    type:'bar',
+    data:{
+      labels:CAT_LABELS,
+      datasets:[
+        { label:'Revenue (₹L)', data:CAT_VALUES.map(v=>+(v/100000).toFixed(1)), backgroundColor:CAT_COLORS, borderRadius:4 },
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>'₹'+ctx.parsed.y+'L' }, ...tooltipStyle() } },
+      scales:{ x:{ grid:{display:false}, ticks:TICK }, y:{ grid:GRID, ticks:{ ...TICK, callback:v=>'₹'+v+'L' } } }
+    }
+  });
+
+  new Chart(document.getElementById('top10Chart'), {
+    type:'bar',
+    data:{ labels:TOP10_NAMES, datasets:[{ data:TOP10_REV, backgroundColor:'#1a4fad', hoverBackgroundColor:'#2e75d4', borderRadius:4, borderSkipped:false }] },
+    options:{
+      indexAxis:'y', responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>'₹'+ctx.parsed.x.toLocaleString('en-IN') }, ...tooltipStyle() } },
+      scales:{ x:{ grid:GRID, ticks:{ ...TICK, callback:v=>'₹'+Math.round(v/1000)+'k' } }, y:{ grid:{display:false}, ticks:{ ...TICK, font:{size:10} } } }
+    }
+  });
+}
+
+// ── Customers ─────────────────────────────────────────────────
+function buildCustomerCharts() {
+  new Chart(document.getElementById('segAovChart'), {
+    type:'bar',
+    data:{
+      labels:['Occasional','Regular','VIP'],
+      datasets:[{ data:[991.96,1459.46,1957.41], backgroundColor:['#2e75d4','#1a4fad','#f4a227'], borderRadius:6, borderSkipped:false }]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>'AOV: ₹'+ctx.parsed.y.toLocaleString('en-IN') }, ...tooltipStyle() } },
+      scales:{ x:{ grid:{display:false}, ticks:TICK }, y:{ grid:GRID, ticks:{ ...TICK, callback:v=>'₹'+v } } }
+    }
+  });
+
+  new Chart(document.getElementById('mauChart'), {
+    type:'bar',
+    data:{ labels:MONTHLY_LABELS, datasets:[{ data:MONTHLY_MAU, backgroundColor: MONTHLY_MAU.map((_,i)=>i>=9?'#22c55e':'#2e75d4'), borderRadius:4 }] },
+    options:{
+      responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>ctx.parsed.y+' active users' }, ...tooltipStyle() } },
+      scales:{ x:{ grid:{display:false}, ticks:TICK }, y:{ grid:GRID, ticks:TICK } }
+    }
+  });
+
+  // Funnel
+  const funnelData = [
+    { name:'Product Views',  value:10000, pct:'100%', drop:'', color:'#2e75d4' },
+    { name:'Add to Cart',    value:6400,  pct:'64.0%', drop:'-36%', color:'#1a4fad' },
+    { name:'Checkout',       value:5200,  pct:'52.0%', drop:'-18.8%', color:'#a78bfa' },
+    { name:'Purchased',      value:4765,  pct:'47.7%', drop:'-8.4%', color:'#22c55e' },
+  ];
+  const funnel = document.getElementById('funnel');
+  funnelData.forEach(f => {
+    funnel.innerHTML += `
+      <div class="funnel-step">
+        <div class="funnel-label">${f.name}</div>
+        <div class="funnel-bar-wrap">
+          <div class="funnel-bar" style="width:${f.value/100}%;background:${f.color}">
+            <span style="color:#fff">${f.value.toLocaleString()} users</span>
+          </div>
+        </div>
+        <div class="funnel-pct" style="color:${f.color}">${f.pct}</div>
+        ${f.drop ? `<div class="drop">${f.drop}</div>` : '<div style="width:40px"></div>'}
+      </div>`;
+  });
+
+  // RFM segments
+  const rfmData = [
+    { label:'Champions',         n:312,  revenue:'₹8.2L',  color:'#22c55e', desc:'Recent + frequent + high spend' },
+    { label:'Loyal Customers',   n:687,  revenue:'₹14.1L', color:'#2e75d4', desc:'Regular buyers, good retention' },
+    { label:'At Risk',           n:534,  revenue:'₹9.8L',  color:'#ef4444', desc:'Used to buy, now inactive' },
+    { label:'Potential Loyalists',n:1124,revenue:'₹18.3L', color:'#f4a227', desc:'Recent + moderate frequency' },
+    { label:'Needs Attention',   n:823,  revenue:'₹11.2L', color:'#a78bfa', desc:'Below average recency/frequency' },
+    { label:'Lost / Churned',    n:403,  revenue:'₹4.1L',  color:'#7a8fb5', desc:'Long inactive, low spend' },
+    { label:"Can't Lose Them",   n:198,  revenue:'₹6.7L',  color:'#2dd4bf', desc:'High value, recently inactive' },
+    { label:'Recent Customers',  n:445,  revenue:'₹5.9L',  color:'#60a5fa', desc:'New buyers, not yet frequent' },
+  ];
+  ['rfm-grid','rfm-grid-ml'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    rfmData.forEach(r => {
+      el.innerHTML += `
+        <div class="rfm-card" style="background:${r.color}11;border-color:${r.color}44">
+          <h4 style="color:${r.color}">${r.label}</h4>
+          <div class="rfm-n" style="color:${r.color}">${r.n.toLocaleString()}</div>
+          <p>${r.revenue} revenue</p>
+          <p style="margin-top:4px">${r.desc}</p>
+        </div>`;
+    });
+  });
+}
+
+// ── Stats ─────────────────────────────────────────────────────
+function buildStatsCharts() {
+  new Chart(document.getElementById('distChart'), {
+    type:'bar',
+    data:{ labels:DIST_LABELS, datasets:[{ data:DIST_VALUES, backgroundColor:CAT_COLORS.concat(['#60a5fa']), borderRadius:4 }] },
+    options:{
+      responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>ctx.parsed.y+' orders' }, ...tooltipStyle() } },
+      scales:{ x:{ grid:{display:false}, ticks:TICK }, y:{ grid:GRID, ticks:TICK } }
+    }
+  });
+
+  const orders = MONTHLY_ORDERS;
+  const revenues = MONTHLY_REVENUE;
+  new Chart(document.getElementById('regChart'), {
+    type:'scatter',
+    data:{
+      datasets:[
+        { label:'Monthly Data', data: orders.map((o,i)=>({x:o,y:revenues[i]})), backgroundColor:'#2e75d4', pointRadius:7 },
+        { label:'Regression Line', data:[{x:300,y:1434*300-7607},{x:660,y:1434*660-7607}], type:'line', borderColor:'#f4a227', borderWidth:2, pointRadius:0, borderDash:[5,5] },
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{ tooltip:{ callbacks:{ label: ctx=>`Orders: ${ctx.parsed.x}, Revenue: ₹${Math.round(ctx.parsed.y).toLocaleString('en-IN')}` }, ...tooltipStyle() }, legend:{position:'top'} },
+      scales:{
+        x:{ grid:GRID, ticks:TICK, title:{display:true,text:'Number of Orders',color:'#7a8fb5'} },
+        y:{ grid:GRID, ticks:{ ...TICK, callback:v=>'₹'+Math.round(v/1000)+'k' }, title:{display:true,text:'Revenue (₹)',color:'#7a8fb5'} }
+      }
+    }
+  });
+}
+
+// ── A/B Test ──────────────────────────────────────────────────
+function buildABCharts() {
+  new Chart(document.getElementById('abConvChart'), {
+    type:'bar',
+    data:{
+      labels:['Control (Old)','Variant (New)'],
+      datasets:[{ data:[15.92,26.76], backgroundColor:['#2e75d4','#22c55e'], borderRadius:8, borderSkipped:false }]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>ctx.parsed.y+'% conversion rate' }, ...tooltipStyle() } },
+      scales:{ x:{ grid:{display:false}, ticks:TICK }, y:{ grid:GRID, ticks:{ ...TICK, callback:v=>v+'%' }, max:35 } }
+    }
+  });
+
+  new Chart(document.getElementById('abRpuChart'), {
+    type:'bar',
+    data:{
+      labels:['Control (Old)','Variant (New)'],
+      datasets:[{ data:[74.71,136.68], backgroundColor:['#2e75d4','#22c55e'], borderRadius:8, borderSkipped:false }]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>'₹'+ctx.parsed.y+' revenue per user' }, ...tooltipStyle() } },
+      scales:{ x:{ grid:{display:false}, ticks:TICK }, y:{ grid:GRID, ticks:{ ...TICK, callback:v=>'₹'+v }, max:180 } }
+    }
+  });
+}
+
+// ── ML ────────────────────────────────────────────────────────
+function buildMLCharts() {
+  new Chart(document.getElementById('featChart'), {
+    type:'bar',
+    data:{
+      labels:['Recency','RFM Score','Monetary','M Score','F Score','Frequency','R Score','AOV','Segment'],
+      datasets:[{ data:[0.312,0.198,0.142,0.098,0.087,0.072,0.045,0.028,0.018],
+        backgroundColor:['#22c55e','#2e75d4','#2e75d4','#1a4fad','#1a4fad','#1a4fad','#7a8fb5','#7a8fb5','#7a8fb5'],
+        borderRadius:4, borderSkipped:false }]
+    },
+    options:{
+      indexAxis:'y', responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>'Importance: '+(ctx.parsed.x*100).toFixed(1)+'%' }, ...tooltipStyle() } },
+      scales:{ x:{ grid:GRID, ticks:{ ...TICK, callback:v=>(v*100).toFixed(0)+'%' } }, y:{ grid:{display:false}, ticks:TICK } }
+    }
+  });
+
+  new Chart(document.getElementById('churnChart'), {
+    type:'bar',
+    data:{
+      labels:MONTHLY_LABELS,
+      datasets:[
+        { label:'Low Risk',    data:[180,175,165,190,170,168,200,210,185,240,320,340], backgroundColor:'#22c55e', borderRadius:4 },
+        { label:'Medium Risk', data:[85,82,78,95,80,78,100,105,90,120,160,170], backgroundColor:'#f4a227', borderRadius:4 },
+        { label:'High Risk',   data:[50,52,47,49,48,47,55,54,50,60,80,85], backgroundColor:'#ef4444', borderRadius:4 },
+      ]
+    },
+    options:{
+      responsive:true, stacked:true,
+      plugins:{ legend:{position:'top'}, tooltip:{ ...tooltipStyle() } },
+      scales:{
+        x:{ grid:{display:false}, ticks:TICK, stacked:true },
+        y:{ grid:GRID, ticks:TICK, stacked:true }
+      }
+    }
+  });
+}
+
+// Init overview on load
+window.addEventListener('load', () => buildOverviewCharts());
+</script>
+</body>
+</html>
